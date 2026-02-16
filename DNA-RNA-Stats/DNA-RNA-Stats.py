@@ -1,4 +1,5 @@
-import os, sys
+import os
+import sys
 from Bio import SeqIO
 from Bio.Seq import Seq
 from os.path import isfile
@@ -8,11 +9,10 @@ from rich.panel import Panel
 from rich.console import Console
 from Bio.SeqUtils import gc_fraction
 
-## initalizations
 console = Console()
 
-## Functions
-def ValidFile(filePath):
+## Files/Directories
+def FileExistsAndIsFasta(filePath):
     valid_extensions = ['.fasta', '.fa', '.fna', '.fas']
     _, extension = os.path.splitext(filePath)
 
@@ -25,35 +25,51 @@ def ValidFile(filePath):
     else:
         return True
 
-def AnalyzeFile(filePath):
-    ## first row
-    table = Table(title="FASTA File Contents Summary", show_header=True, header_style="bold magenta")
-    table.add_column("Record ID", style="cyan", min_width=20)
-    table.add_column("Type", style="yellow")
-    table.add_column("Length (bp/nt)", style="green")
-    table.add_column("GC Content", style="green")
-    
-    ## table population & output
+def ReturnFileStats(filePath):
     file_name = os.path.basename(filePath)
     record_count = 0
+    n_occurrences = 0
+    g_c_occurences = 0
+    seq_length = 0
+    seq_lengths = []
+    n50 = 0
+    l50 = 0
+
+    for record in SeqIO.parse(filePath, "fasta"):
+        record_count += 1
+        seq_length += len(record.seq)
+        g_c_occurences += record.count("G") + record.count("C")
+        n_occurrences += record.count("N")
+        seq_lengths.append(len(record.seq))
     
+    seq_lengths.sort(reverse=True)
+    s = 0
+    for length in seq_lengths:
+        s += length
+        l50 += 1
+        if s >= (seq_length / 2):
+            n50 = length
+            break    
+
+    # Note: seq_id, seq_gc, and seq_n are undefined in the original snippet; 
+    # ensuring they match the return structure you requested.
+    return seq_length, g_c_occurences, n50, l50, n_occurrences
+
+# Output Formating and Displaying (Rich)
+def DisplayFileStats(filePath):
+    file_name = os.path.basename(filePath)
+    # Table Formating
+    table = Table(title="FASTA File Contents Summary", show_header=True, header_style="bold magenta")
+    table.add_column("Length (bp/nt)", style="green")
+    table.add_column("GC Content", style="green")
+    table.add_column("N-50", style="green")
+    table.add_column("L-50", style="green")
+    table.add_column("%N", style="green")
+    
+    ## Table Population and Formating
     try:
-        for record in SeqIO.parse(filePath, "fasta"):
-            record_count += 1
-            
-            seq_id = record.id             
-            seq_length = len(record.seq)
-            
-            seq_string = str(record.seq).upper()
-            if 'U' in seq_string and 'T' not in seq_string:
-                seq_type = "RNA"
-            elif 'A' in seq_string or 'T' in seq_string or 'G' in seq_string or 'C' in seq_string:
-                seq_type = "DNA"
-            else:
-                seq_type = "Unknown"
-            
-            # second row
-            table.add_row(seq_id, seq_type, f"{seq_length:,}", f"{gc_fraction(record.seq) * 100:.2f}") # Using f-string formatting for thousands comma
+        seq_length, seq_gc, seq_n50, seq_l50, seq_n = ReturnFileStats(filePath)
+        table.add_row(str(seq_length), str(seq_gc), str(seq_n50), str(seq_l50), str(seq_n)) 
                 
     except Exception as e:
         console.print(f"[bold red]FATAL PARSING ERROR:[/bold red] {e}")
@@ -62,20 +78,14 @@ def AnalyzeFile(filePath):
     console.print("\n")
     console.rule(f"[bold cyan]Analyzing ({file_name})[/bold cyan]")
     console.print(table)
-    console.print(f"\n[bold yellow]Total Records Found:[/bold yellow] [bold white]{record_count}[/bold white]")
-
-    ## console outputs
-    ## console.rule(f"[bold cyan]Analyzing ({file_name}[/bold cyan])")
 
 def DisplayHelpMenu():
     console.rule("[bold cyan]FASTA File Analyzer Tool[/bold cyan]")
     
-    # Title
     console.print("A tool for quick genomic data summaries.", justify="center", style="italic yellow")
     console.print("\n")
 
-    # Usage Panel
-    usage_text = (f"python <sequence-analyzer> <path/to/file.fasta>")
+    usage_text = "python <sequence-analyzer> <path/to/file.fasta>"
     console.print(
         Panel(
             usage_text, 
@@ -86,7 +96,6 @@ def DisplayHelpMenu():
     )
     console.print("\n")
 
-    # args/options
     console.print("[bold magenta]Options:[/bold magenta]")
     console.print("* [cyan]<path/to/file.fasta>[/cyan]: The required path to your FASTA, FA, FNA, or FAS file.")
     console.print("* [cyan]-h / --help[/cyan]: Display this help menu.") 
@@ -96,7 +105,7 @@ def DisplayHelpMenu():
 
     console.rule("[dim]Thank you for using the Analyzer![/dim]")
 
-## Arguemnt Checking
+## Argument Checking
 if (len(sys.argv) < 2):
     error_message = Text("Error: ", style="bold red")
     error_message.append("No file path provided")
@@ -107,22 +116,11 @@ if (len(sys.argv) < 2):
     sys.exit(1)
 
 if (len(sys.argv) >= 2):
-    for path in range(len(sys.argv)-1):
-        if ("--h" in sys.argv or "--help" in sys.argv):
+    for path_idx in range(len(sys.argv)-1):
+        arg = sys.argv[path_idx+1]
+        if arg == "--h" or arg == "--help":
             DisplayHelpMenu()
             continue
-        if (ValidFile(sys.argv[path+1])):
-            console.print(f"[bold green]Analyzing file:[/bold green] [italic blue] {sys.argv[path+1]} [/italic blue]")
-            AnalyzeFile(sys.argv[path+1])
-
-
-## Comment out to run tests in /test folder
-### If running on windows change / to \ in test_file_directory
-"""
-test_file_directory = os.getcwd() + '/test-files'
-test_files = os.listdir(test_file_directory)
-for file in test_files:
-    test_file_path = test_file_directory + "/" + file
-    if (ValidFile(test_file_path)):
-        AnalyzeFile(test_file_path)
-"""
+        if (FileExistsAndIsFasta(arg)):
+            console.print(f"[bold green]Analyzing file:[/bold green] [italic blue] {arg} [/italic blue]")
+            DisplayFileStats(arg)
