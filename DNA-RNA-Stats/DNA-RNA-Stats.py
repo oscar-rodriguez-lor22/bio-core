@@ -28,7 +28,7 @@ def FileExistsAndIsFasta(filePath):
 def ReturnFileStats(filePath):
     file_name = os.path.basename(filePath)
     record_count = 0
-    n_occurrences = 0
+    n_occurences = 0
     g_c_occurences = 0
     seq_length = 0
     seq_lengths = []
@@ -39,7 +39,7 @@ def ReturnFileStats(filePath):
         record_count += 1
         seq_length += len(record.seq)
         g_c_occurences += record.count("G") + record.count("C")
-        n_occurrences += record.count("N")
+        n_occurences += record.count("N")
         seq_lengths.append(len(record.seq))
     
     seq_lengths.sort(reverse=True)
@@ -51,9 +51,9 @@ def ReturnFileStats(filePath):
             n50 = length
             break    
 
-    # Note: seq_id, seq_gc, and seq_n are undefined in the original snippet; 
-    # ensuring they match the return structure you requested.
-    return seq_length, g_c_occurences, n50, l50, n_occurrences
+    seq_n_percentage = (n_occurences/seq_length) * 100
+    seq_gc_percentage = (g_c_occurences/seq_length) * 100
+    return seq_length, seq_gc_percentage, n50, l50, seq_n_percentage
 
 # Output Formating and Displaying (Rich)
 def DisplayFileStats(filePath):
