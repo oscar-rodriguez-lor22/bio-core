@@ -27,18 +27,21 @@ def FileExistsAndIsFasta(filePath):
 
 def ReturnFileStats(filePath):
     file_name = os.path.basename(filePath)
-    record_count = 0
     n_occurences = 0
-    g_c_occurences = 0
-    seq_length = 0
+    gc_occurences = 0
     seq_lengths = []
+
+    seq_length = 0
+    seq_scaffolds = 0
+    seq_n_percentage = 0
+    seq_gc_percentage = 0
     n50 = 0
     l50 = 0
 
     for record in SeqIO.parse(filePath, "fasta"):
-        record_count += 1
+        seq_scaffolds += 1
         seq_length += len(record.seq)
-        g_c_occurences += record.count("G") + record.count("C")
+        gc_occurences += record.count("G") + record.count("C")
         n_occurences += record.count("N")
         seq_lengths.append(len(record.seq))
     
@@ -51,9 +54,9 @@ def ReturnFileStats(filePath):
             n50 = length
             break    
 
-    seq_n_percentage = (n_occurences/seq_length) * 100
-    seq_gc_percentage = (g_c_occurences/seq_length) * 100
-    return seq_length, seq_gc_percentage, n50, l50, seq_n_percentage
+    seq_n_percentage = "{:.3f}".format((n_occurences/seq_length) * 100)
+    seq_gc_percentage = "{:.3f}".format((g_c_occurences/seq_length) * 100)
+    return seq_length, seq_scaffolds, seq_gc_percentage, n50, l50, seq_n_percentage
 
 # Output Formating and Displaying (Rich)
 def DisplayFileStats(filePath):
@@ -61,6 +64,7 @@ def DisplayFileStats(filePath):
     # Table Formating
     table = Table(title="FASTA File Contents Summary", show_header=True, header_style="bold magenta")
     table.add_column("Length (bp/nt)", style="green")
+    table.add_column("Scaffold Count", style="green")
     table.add_column("GC Content", style="green")
     table.add_column("N-50", style="green")
     table.add_column("L-50", style="green")
@@ -68,8 +72,8 @@ def DisplayFileStats(filePath):
     
     ## Table Population and Formating
     try:
-        seq_length, seq_gc, seq_n50, seq_l50, seq_n = ReturnFileStats(filePath)
-        table.add_row(str(seq_length), str(seq_gc), str(seq_n50), str(seq_l50), str(seq_n)) 
+        seq_length, seq_scaffolds, seq_gc, seq_n50, seq_l50, seq_n = ReturnFileStats(filePath)
+        table.add_row(str(seq_length), seq_scaffolds, str(seq_gc), str(seq_n50), str(seq_l50), str(seq_n)) 
                 
     except Exception as e:
         console.print(f"[bold red]FATAL PARSING ERROR:[/bold red] {e}")
