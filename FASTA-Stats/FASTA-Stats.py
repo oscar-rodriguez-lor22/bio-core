@@ -182,3 +182,8 @@ if (len(sys.argv) >= 2):
         WriteToMd()
     if (txt):
         WriteToTxt()
+
+# Add contig count
+# Clarify that N-50 is for scaffolds not contigs
+# Add contig N-50
+# Add contig L-50
