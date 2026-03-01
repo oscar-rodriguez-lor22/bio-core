@@ -45,6 +45,7 @@ def ReturnFileStats(filePath):
         gc_occurences += record.count("G") + record.count("C")
         n_occurences += record.count("N")
         seq_lengths.append(len(record.seq))
+        parts = [p for p in str(record.seq).split('N') if p]
     
     seq_lengths.sort(reverse=True)
     s = 0
@@ -65,19 +66,19 @@ def WriteToTxt():
         console.print(error_message)
         return
     with open("results.txt", 'a') as f:
-        f.write("Filename       Length      Scaffold's      %GC     %N      N-50        L-50\n")
+        f.write("Filename       Length      Scaffold's      %GC     %N      N-50 (Scaffolds)        L-50\n")
         for entry in entries:
             f.write(f"{entry[0]}       {entry[1]}     {entry[2]}       {entry[3]}      {entry[4]}      {entry[5]}      {entry[6]}\n")
     console.print(f"[bold green]Success:[/bold green] Results written to results.txt")
 def WriteToMd():
     if os.path.exists("results.md"):
         error_message = Text("Error: ", style="Bold red")
-        error_message.append(f"Cant write to {filename}, file already exists")
+        error_message.append(f"Cant write to results.md, file already exists")
         console.print(error_message)
         return
 
     with open("results.md", 'a') as f:
-        f.write("| Filename | Length | Scaffolds | %GC | %N | N-50 | L-50 |\n")
+        f.write("| Filename | Length | Scaffolds | %GC | %N | N-50 (Scaffolds) | L-50 |\n")
         f.write("| :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n")
         
         for entry in entries:
@@ -95,8 +96,8 @@ def DisplayFileStats(filePath):
     table.add_column("Scaffold Count", style="green")
     table.add_column("%GC", style="green")
     table.add_column("%N", style="green")
-    table.add_column("N-50", style="green")
-    table.add_column("L-50", style="green")
+    table.add_column("N-50 (Scaffold)", style="green")
+    table.add_column("L-50 (Scaffold)", style="green")
     
     ## Table Population and Formating
     try:
@@ -182,8 +183,3 @@ if (len(sys.argv) >= 2):
         WriteToMd()
     if (txt):
         WriteToTxt()
-
-# Add contig count
-# Clarify that N-50 is for scaffolds not contigs
-# Add contig N-50
-# Add contig L-50
