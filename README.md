@@ -1,11 +1,16 @@
-# Bio-Utils
-A collection of scripts for use in Bioinformatics.
+# bio-core
+An assortment of bioinformatics scripts
 
-## Scripts
-**FASTA-Stats**: <br/>
-Python script that lists basic information and statistics of sequences from a FASTA file. This includes the length, scaffold count, GC%, N%, N-50, and L-50. Flags allow user to specify if results should be written to a .txt file or a .md file.
+## Aligners/
 
-## Other Files/Directories
-**tests**: <br/>
-Testsing scripts and testing data.
+## data/
 
+## Graphs/
+
+## ML/
+
+## Notebooks/
+
+## QC/
+
+## References/
